@@ -1,11 +1,14 @@
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
+from matplotlib.widgets import Button
 import json
 import time
 import os
+import serial
 
+pico = serial.Serial('COM17', 115200, timeout=1)
 
-DEMO = True
+DEMO = False
 DEMOINDEX = 0
 with open("demo_data.jsonl", "r") as f:
     DEMODATA = [json.loads(line) for line in f if line.strip()]
@@ -37,6 +40,28 @@ plt.style.use("dark_background")
 
 fig = plt.figure(figsize=(14, 7))
 gs = fig.add_gridspec(2, 4)
+
+ax_pause = plt.axes([0.02, 0.93, 0.10, 0.05])
+ax_play = plt.axes([0.13, 0.93, 0.10, 0.05])
+
+btn_pause = Button(ax_pause, "pause")
+btn_play = Button(ax_play, "play")
+
+def pause_m(event):
+    pico.write(b'pa\n')
+    while pico.readline().decode("utf-8").strip() != 'c':
+        pass
+    print('confirmed')
+
+def play_m(event):
+    pico.write(b'pl\n')
+    while pico.readline().decode("utf-8").strip() != 'c':
+        pass
+    print('confirmed')
+
+
+btn_pause.on_clicked(pause_m)
+btn_play.on_clicked(play_m)
 
 ax_alt = fig.add_subplot(gs[0, 0])
 ax_temp = fig.add_subplot(gs[0, 1])
@@ -147,8 +172,17 @@ def receive_data():
         DEMOINDEX += 1
         return data
 
-    # Actual RFM96W receiving logic goes here
-    return None
+    picoout = pico.readline().decode("utf-8").strip()
+    try:
+        sensor_data = json.loads(picoout)
+    except json.JSONDecodeError:
+        return None
+    except serial.SerialException:
+        print("Serial connection lost. Exiting...")
+        os.rename("log.jsonl", f"log_{time.strftime('%Y-%m-%d_%H-%M-%S')}.jsonl")
+        exit(1)
+
+    return sensor_data
 
 
 def parse_display_log(sensor_data):
