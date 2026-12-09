@@ -6,12 +6,15 @@ import time
 import os
 import serial
 
-pico = serial.Serial('COM17', 115200, timeout=1)
-
 DEMO = False
 DEMOINDEX = 0
-with open("demo_data.jsonl", "r") as f:
-    DEMODATA = [json.loads(line) for line in f if line.strip()]
+
+
+if not DEMO:
+    pico = serial.Serial('COM19', 115200, timeout=1)
+else:
+    with open("demo_data.jsonl", "r") as f:
+        DEMODATA = [json.loads(line) for line in f if line.strip()]
 
 timestamps = []
 altitudes = []
@@ -24,16 +27,16 @@ color_map = {
     'F1': {'color': 'violet', 'wavelength': 405, 'hex': '#8B00FF'},
     'F2': {'color': 'violet', 'wavelength': 425, 'hex': '#6A00FF'},
     'FZ': {'color': 'blue', 'wavelength': 450, 'hex': '#0000FF'},
-    'F3': {'color': 'blue', 'wavelength': 475, 'hex': '#007FFF'},
-    'F4': {'color': 'cyan', 'wavelength': 515, 'hex': '#00FF80'},
-    'FY': {'color': 'green', 'wavelength': 555, 'hex': '#80FF00'},
-    'F5': {'color': 'green', 'wavelength': 550, 'hex': '#00FF00'},
+    'F3': {'color': 'blue-cyan', 'wavelength': 475, 'hex': '#007FFF'},
+    'F4': {'color': 'green', 'wavelength': 515, 'hex': '#00FF80'},
+    'F5': {'color': 'green', 'wavelength': 550, 'hex': '#80FF00'},
+    'FY': {'color': 'yellow-green', 'wavelength': 555, 'hex': '#AAFF00'},
     'FXL': {'color': 'orange', 'wavelength': 600, 'hex': '#FFBF00'},
     'F6': {'color': 'red', 'wavelength': 640, 'hex': '#FF0000'},
     'F7': {'color': 'deep red', 'wavelength': 690, 'hex': '#B30000'},
     'F8': {'color': 'near infrared', 'wavelength': 745, 'hex': '#800000'},
     'NIR': {'color': 'infrared', 'wavelength': 855, 'hex': '#4B0082'},
-    'CLEAR': {'color': 'visible', 'wavelength': None, 'hex': '#FFFFFF'}
+    'VIS': {'color': 'visible broadband', 'wavelength': None, 'hex': '#FFFFFF'}
 }
 
 plt.style.use("dark_background")
@@ -127,7 +130,7 @@ def update(frame):
     pdata = parse_display_log(data)
 
     timestamps.append(pdata["timereceived"])
-    altitudes.append(pdata["calculated"]["altitude"])
+    altitudes.append(pdata["data"]["altitude"])
     temperatures.append(pdata["data"]["temp"])
     pressures.append(pdata["data"]["pressure"])
     voltages.append(pdata["data"]["voltage"])
@@ -189,16 +192,9 @@ def parse_display_log(sensor_data):
     if sensor_data is None:
         return
 
-    altitude = 44330 * (
-        1 - (sensor_data["pressure"] / 1013.25) ** 0.1903
-    )
-
     pdata = {
         "timereceived": time.monotonic() - start_time,
-        "data": sensor_data,
-        "calculated": {
-            "altitude": round(altitude, 2)
-        }
+        "data": sensor_data
     }
 
     with open("log.jsonl", "a") as f:
