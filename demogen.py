@@ -31,16 +31,17 @@ def generate_demo_data(t):
         "F7": int(420 + altitude * 0.30 + random.uniform(-20, 20)),
         "F8": int(210 + altitude * 0.20 + random.uniform(-12, 12)),
         "NIR": int(80 + altitude * 0.08 + random.uniform(-8, 8)),
-        "CLEAR": int(5100 + altitude * 1.5 + random.uniform(-100, 100))
+        "VIS": int(5100 + altitude * 1.5 + random.uniform(-100, 100))
     }
 
-    return json.dumps({
+    return {
         "timestamp": t,
         "voltage": round(voltage, 3),
         "temp": round(temp, 2),
         "pressure": round(pressure, 2),
+        "altitude": round(altitude, 2),
         "light": light
-    })
+    }
 
 
 def receive_data():
@@ -56,16 +57,13 @@ def receive_data():
 
 
 if __name__ == "__main__":
+    with open("demo_data.jsonl", "w") as f:
+        for _ in range(DEMO_DURATION):
+            data = receive_data()
 
-    open("demo_data.jsonl", "w").close()
+            if data is None:
+                break
 
-    for _ in range(DEMO_DURATION):
-        data = receive_data()
-
-        if data is None:
-            break
-
-        with open("demo_data.jsonl", "a") as f:
-            f.write(data + "\n")
+            f.write(json.dumps(data) + "\n")
 
     print("generated")
